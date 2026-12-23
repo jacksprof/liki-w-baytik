@@ -14,6 +14,8 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -651,7 +653,7 @@
           </div>
           <div class="min-w-0">
             <div class="font-black text-sm sm:text-base text-[#3a1f2d] leading-snug truncate">لوحة إعدادات الإدارة</div>
-            <div class="text-[11px] text-[#7a5a69] truncate">خاصة بالمدير فقط • المنتجات والطلبات</div>
+            <div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-[#7a5a69] truncate">خاصة بالمدير فقط</span><span id="fbStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#fce4ee] text-[#7a5a69]">جاري الاتصال...</span></div>
           </div>
         </div>
         <button id="closeAdminBtn" type="button" class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#f1c2d5] bg-[#fff5f8] hover:bg-white text-xs font-extrabold inline-flex items-center gap-1 shrink-0">
@@ -1348,6 +1350,9 @@
       try {
         localStorage.setItem(key, JSON.stringify(val));
       } catch {}
+      if (typeof window.__fbSyncKey === 'function') {
+        window.__fbSyncKey(key, val);
+      }
     }
 
     const storedProducts = safeLoad('liki_products_v2', null);
@@ -2056,10 +2061,12 @@
           return { title: pr ? pr.title : it.id, qty: it.qty, price: pr ? pr.price : 0 };
         }),
         status: 'جديد',
-        createdAt: new Date().toLocaleString('ar-EG')
+        createdAt: new Date().toLocaleString('ar-EG'),
+        createdAtMs: Date.now()
       };
       state.orders.unshift(newOrder);
       safeSave('liki_orders_v2', state.orders);
+      fbSaveOrder(newOrder);
 
       lastOrderEmail = buildOrderEmail(newOrder);
       logEmailOutbox({ to: lastOrderEmail.to, subject: lastOrderEmail.subject, body: lastOrderEmail.body, type: 'order' });
@@ -3403,6 +3410,7 @@
         if (ord) {
           ord.status = ordSel.value;
           safeSave('liki_orders_v2', state.orders);
+          fbUpdateOrderStatus(ord.id, ord.status);
           showToast(`تم تحديث حالة الطلب ${ord.id} إلى "${ord.status}"`);
         }
       }
@@ -3462,6 +3470,166 @@
       });
     })();
 
+    // ==================== FIREBASE FIRESTORE CLOUD SYNC ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAGuupqr-ihY4JkgcDTT0nR5DmzTjlJqns",
+      authDomain: "liki-w-baytik.firebaseapp.com",
+      projectId: "liki-w-baytik",
+      storageBucket: "liki-w-baytik.firebasestorage.app",
+      messagingSenderId: "880535564152",
+      appId: "1:880535564152:web:2637360c18fe20aabc628d",
+      measurementId: "G-ZKPDFGHGD1"
+    };
+
+    let fbDb = null;
+    let fbApplyingRemote = false;
+
+    function setFbStatus(ok, label) {
+      const badge = document.getElementById('fbStatusBadge');
+      if (!badge) return;
+      badge.textContent = label;
+      badge.className = ok
+        ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e6f9ed] text-[#18794e]'
+        : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+    }
+
+    function fbSaveOrder(order) {
+      if (!fbDb || !order?.id) return;
+      fbDb.collection('orders').doc(order.id).set(order).catch(() => {});
+    }
+
+    function fbUpdateOrderStatus(orderId, status) {
+      if (!fbDb || !orderId) return;
+      fbDb.collection('orders').doc(orderId).set({ status }, { merge: true }).catch(() => {});
+    }
+
+    window.__fbSyncKey = function(key, val) {
+      if (!fbDb || fbApplyingRemote) return;
+      const isAdm = state.currentUser && state.currentUser.role === 'admin';
+      if (!isAdm) return;
+      const map = {
+        liki_settings_v2: 'settings',
+        liki_payments_v1: 'payments',
+        liki_coupons_v1: 'coupons',
+        liki_categories_v1: 'categories',
+        liki_slides_v2: 'slides',
+        liki_products_v2: 'products'
+      };
+      const docName = map[key];
+      if (!docName) return;
+      try {
+        const payload = key === 'liki_settings_v2' ? { data: val, updatedAt: Date.now() } : { items: val, updatedAt: Date.now() };
+        const approxBytes = new Blob([JSON.stringify(payload)]).size;
+        if (approxBytes > 900000) {
+          showToast('تنبيه: حجم البيانات كبير جداً للمزامنة السحابية (صغّري الصور)');
+          return;
+        }
+        fbDb.collection('config').doc(docName).set(payload).catch(() => {});
+      } catch {}
+    };
+
+    function initFirebaseSync() {
+      if (!window.firebase || !firebase.firestore) {
+        setFbStatus(false, 'وضع محلي فقط');
+        return;
+      }
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbDb = firebase.firestore();
+        setFbStatus(true, '● متصل بـ Firebase');
+
+        // Real-time Orders sync
+        fbDb.collection('orders').onSnapshot((snap) => {
+          const cloudOrders = [];
+          snap.forEach((doc) => {
+            const d = doc.data();
+            if (d && d.id) cloudOrders.push(d);
+          });
+          cloudOrders.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+          fbApplyingRemote = true;
+          state.orders = cloudOrders;
+          try { localStorage.setItem('liki_orders_v2', JSON.stringify(state.orders)); } catch {}
+          fbApplyingRemote = false;
+          if (!document.getElementById('adminOverlay').classList.contains('hidden')) {
+            renderAdminStats();
+            renderAdminOrders();
+          }
+          setFbStatus(true, '● متزامن لحظياً');
+        }, () => {
+          setFbStatus(false, 'تحقق من قواعد Firestore');
+        });
+
+        // Real-time Store Config sync
+        const applyConfigDoc = (docName, handler) => {
+          fbDb.collection('config').doc(docName).onSnapshot((doc) => {
+            if (!doc.exists) return;
+            const d = doc.data();
+            if (!d) return;
+            fbApplyingRemote = true;
+            try { handler(d); } catch {}
+            fbApplyingRemote = false;
+          }, () => {});
+        };
+
+        applyConfigDoc('settings', (d) => {
+          if (d.data && typeof d.data === 'object') {
+            state.settings = { ...DEFAULT_SETTINGS, ...d.data };
+            localStorage.setItem('liki_settings_v2', JSON.stringify(state.settings));
+            applySettingsUI();
+            renderCart();
+          }
+        });
+        applyConfigDoc('payments', (d) => {
+          if (Array.isArray(d.items) && d.items.length) {
+            state.paymentMethods = d.items;
+            localStorage.setItem('liki_payments_v1', JSON.stringify(state.paymentMethods));
+            renderCheckoutPayments();
+            if (!document.getElementById('adminOverlay').classList.contains('hidden')) renderAdminPayments();
+          }
+        });
+        applyConfigDoc('coupons', (d) => {
+          if (Array.isArray(d.items)) {
+            state.coupons = d.items;
+            localStorage.setItem('liki_coupons_v1', JSON.stringify(state.coupons));
+            if (!document.getElementById('adminOverlay').classList.contains('hidden')) renderAdminCoupons();
+          }
+        });
+        applyConfigDoc('categories', (d) => {
+          if (Array.isArray(d.items) && d.items.length) {
+            state.categories = d.items;
+            localStorage.setItem('liki_categories_v1', JSON.stringify(state.categories));
+            renderCategoriesUI();
+            renderProducts();
+            if (!document.getElementById('adminOverlay').classList.contains('hidden')) renderAdminCategories();
+          }
+        });
+        applyConfigDoc('slides', (d) => {
+          if (Array.isArray(d.items) && d.items.length) {
+            state.slides = d.items;
+            localStorage.setItem('liki_slides_v2', JSON.stringify(state.slides));
+            renderHeroSlider();
+            if (!document.getElementById('adminOverlay').classList.contains('hidden')) {
+              renderAdminSlides();
+              renderAdminStats();
+            }
+          }
+        });
+        applyConfigDoc('products', (d) => {
+          if (Array.isArray(d.items) && d.items.length) {
+            activeProducts = d.items;
+            localStorage.setItem('liki_products_v2', JSON.stringify(activeProducts));
+            renderProducts();
+            if (!document.getElementById('adminOverlay').classList.contains('hidden')) {
+              renderAdminProducts();
+              renderAdminStats();
+            }
+          }
+        });
+      } catch (err) {
+        setFbStatus(false, 'وضع محلي فقط');
+      }
+    }
+
     // Initial render
     applySettingsUI();
     renderAuthHeader();
@@ -3472,6 +3640,7 @@
     renderBundles();
     renderCart();
     renderCheckoutPayments();
+    initFirebaseSync();
     if (window.lucide) lucide.createIcons();
   </script>
 </body>
