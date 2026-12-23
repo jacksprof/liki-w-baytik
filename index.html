@@ -452,6 +452,10 @@
         <p id="orderSuccessMsg" class="text-sm text-[#6e4b5c] leading-relaxed mb-5"></p>
         <div id="orderCodeBox" class="px-5 py-2.5 rounded-xl bg-white border border-dashed border-[#e94d8a] font-black tracking-wider text-[#c93471] mb-4"></div>
         <div class="w-full max-w-xs space-y-2 mb-5">
+          <a id="sendOrderWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#25D366] hover:bg-[#1fb858] text-white text-sm font-extrabold shadow-sm transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            إرسال الطلب على واتساب الآن
+          </a>
           <a id="sendOrderMailBtn" href="#" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#ffe8f1] border border-[#f1c2d5] text-[#c93471] text-xs font-extrabold hover:bg-[#ffd8e7] transition">
             <i data-lucide="mail" class="w-4 h-4"></i>
             إرسال تفاصيل الطلب بالإيميل
@@ -910,6 +914,27 @@
         </div>
 
         <div class="bg-white border border-[#f6d4e2] rounded-2xl p-5 max-w-2xl mt-6">
+          <h3 class="font-black text-base mb-1 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-[#25D366] text-white inline-flex items-center justify-center">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+            </span>
+            إعدادات واتساب الطلبات
+          </h3>
+          <p class="text-xs text-[#7a5a69] mb-4 leading-relaxed">أدخلي رقم واتساب استقبال الطلبات (مثال: 01012345678 أو 201012345678)، وسيظهر للعميل زر إرسال الطلب على واتساب مباشرة بعد تأكيد الطلب.</p>
+          <form id="admWhatsappSettingsForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">رقم واتساب المتجر *</label>
+              <input id="setWhatsappNumber" type="tel" required dir="ltr" class="w-full px-3.5 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="01012345678 أو 201012345678" />
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-[#5a3548] cursor-pointer">
+              <input id="setAutoWhatsapp" type="checkbox" class="accent-[#25D366] w-4 h-4" />
+              <span>فتح واتساب تلقائياً فور تأكيد الطلب</span>
+            </label>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1fb858] text-white text-xs sm:text-sm font-extrabold transition">حفظ إعدادات واتساب</button>
+          </form>
+        </div>
+
+        <div class="bg-white border border-[#f6d4e2] rounded-2xl p-5 max-w-2xl mt-6">
           <h3 class="font-black text-base mb-1">إعدادات الإيميل وإشعارات الطلبات</h3>
           <p class="text-xs text-[#7a5a69] mb-4 leading-relaxed">حدّدي البريد الإلكتروني الذي تستقبلين عليه ملخصات الطلبات. في النسخة الحالية بدون سيرفر خلفي يتم فتح تطبيق الإيميل جاهزاً (mailto:) مع حفظ نسخة في سجل الإيميلات الصادرة، وإذا أضفتِ رابط Formspree أو Webhook سيُرسل الطلب تلقائياً في الخلفية.</p>
           <form id="admEmailSettingsForm" class="space-y-3">
@@ -1242,7 +1267,9 @@
       shippingFee: 55,
       slideIntervalSec: 4,
       adminEmail: 'jacks.prof.83@gmail.com',
-      emailWebhookUrl: ''
+      emailWebhookUrl: '',
+      whatsappNumber: '201000000000',
+      autoOpenWhatsapp: true
     };
 
     const ADMIN_ACCOUNT = {
@@ -1253,6 +1280,17 @@
       pass: 'J@cksPr0f',
       role: 'admin'
     };
+
+    const EXTRA_ADMINS = [
+      {
+        id: 'adm-shosho',
+        name: 'shosho (الإدارة)',
+        username: 'shosho',
+        email: '',
+        pass: '010002528',
+        role: 'admin'
+      }
+    ];
 
     const ORDER_STATUSES = ['جديد', 'قيد التجهيز', 'تم الشحن', 'تم التسليم', 'ملغي'];
 
@@ -1416,6 +1454,39 @@
         ...blocks
       ].join('\n\n');
       return { to, subject, body, mailto: buildMailto(to, subject, body) };
+    }
+
+    function normalizeWaPhone(raw) {
+      let digits = String(raw || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith('01') && digits.length === 11) digits = '2' + digits;
+      return digits;
+    }
+
+    function buildOrderWhatsAppUrl(order, toPhoneOverride = '') {
+      const targetPhone = normalizeWaPhone(toPhoneOverride || state.settings.whatsappNumber || '201000000000');
+      const lines = [
+        `*طلب جديد من ${state.settings.brandName}*`,
+        `رقم الطلب: ${order.id}`,
+        `التاريخ: ${order.createdAt}`,
+        `----------------------`,
+        `الاسم: ${order.customerName}`,
+        `الموبايل: ${order.phone}`,
+        order.customerEmail ? `الإيميل: ${order.customerEmail}` : null,
+        `المحافظة: ${order.gov}`,
+        `العنوان: ${order.address}`,
+        `طريقة الدفع: ${order.payMethod}`,
+        `----------------------`,
+        `*المنتجات:*`,
+        ...order.items.map((it) => `• ${it.title} × ${it.qty} = ${formatPrice(it.price * it.qty)}`),
+        `----------------------`,
+        order.subtotal != null ? `المجموع الفرعي: ${formatPrice(order.subtotal)}` : null,
+        order.discount > 0 ? `الخصم${order.couponCode ? ' (' + order.couponCode + ')' : ''}: -${formatPrice(order.discount)}` : null,
+        order.shipping != null ? `الشحن: ${order.shipping === 0 ? 'مجاني' : formatPrice(order.shipping)}` : null,
+        `*الإجمالي النهائي: ${formatPrice(order.total)}*`
+      ].filter((x) => x !== null);
+      return `https://wa.me/${targetPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
     }
 
     let lastOrderEmail = null;
@@ -1952,8 +2023,14 @@
         order: newOrder
       });
 
+      const waUrl = buildOrderWhatsAppUrl(newOrder);
+      const waBtn = document.getElementById('sendOrderWhatsappBtn');
+      if (waBtn) waBtn.href = waUrl;
       const sendBtn = document.getElementById('sendOrderMailBtn');
       if (sendBtn) sendBtn.href = lastOrderEmail.mailto;
+      if (state.settings.autoOpenWhatsapp && normalizeWaPhone(state.settings.whatsappNumber)) {
+        try { window.open(waUrl, '_blank', 'noopener,noreferrer'); } catch {}
+      }
       const emailNote = document.getElementById('orderEmailNote');
       if (emailNote) {
         const hasHook = !!(state.settings.emailWebhookUrl || '').trim();
@@ -2355,6 +2432,20 @@
         return;
       }
 
+      const extraAdm = EXTRA_ADMINS.find((a) => {
+        const savedPass = safeLoad(`liki_admin_pass_${a.id}_v1`, a.pass);
+        return (id === a.username || (a.email && id === a.email)) && pass === savedPass;
+      });
+      if (extraAdm) {
+        state.currentUser = { id: extraAdm.id, name: extraAdm.name, email: extraAdm.email || extraAdm.username, role: 'admin' };
+        safeSave('liki_session_v2', state.currentUser);
+        document.getElementById('authOverlay').classList.add('hidden');
+        e.target.reset();
+        renderAuthHeader();
+        showToast(`مرحباً بك يا ${extraAdm.username} في لوحة الإدارة`);
+        return;
+      }
+
       const found = state.users.find((u) => (u.identifier.toLowerCase() === id) && u.pass === pass);
       if (found) {
         state.currentUser = { id: found.id, name: found.name, email: found.identifier, role: 'customer' };
@@ -2377,7 +2468,7 @@
       const pass = document.getElementById('regPassInput').value;
       const errBox = document.getElementById('authErrorBox');
 
-      if (identifier.toLowerCase() === ADMIN_ACCOUNT.username || identifier.toLowerCase() === ADMIN_ACCOUNT.email) {
+      if (identifier.toLowerCase() === ADMIN_ACCOUNT.username || identifier.toLowerCase() === ADMIN_ACCOUNT.email || EXTRA_ADMINS.some((a) => a.username === identifier.toLowerCase() || (a.email && a.email === identifier.toLowerCase()))) {
         errBox.textContent = 'هذا البريد محجوز للإدارة';
         errBox.classList.remove('hidden');
         return;
@@ -2848,8 +2939,28 @@
       if (admEmailEl) admEmailEl.value = state.settings.adminEmail || ADMIN_ACCOUNT.email;
       const admHookEl = document.getElementById('setEmailWebhook');
       if (admHookEl) admHookEl.value = state.settings.emailWebhookUrl || '';
+      const waNumEl = document.getElementById('setWhatsappNumber');
+      if (waNumEl) waNumEl.value = state.settings.whatsappNumber || '';
+      const waAutoEl = document.getElementById('setAutoWhatsapp');
+      if (waAutoEl) waAutoEl.checked = state.settings.autoOpenWhatsapp !== false;
       renderAdminPayments();
     }
+
+    document.getElementById('admWhatsappSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('setWhatsappNumber').value.trim();
+      const normalized = normalizeWaPhone(raw);
+      if (!normalized || normalized.length < 10) {
+        showToast('أدخلي رقم واتساب صحيح (مثال: 01012345678)');
+        return;
+      }
+      state.settings.whatsappNumber = normalized;
+      state.settings.autoOpenWhatsapp = document.getElementById('setAutoWhatsapp').checked;
+      safeSave('liki_settings_v2', state.settings);
+      document.getElementById('setWhatsappNumber').value = normalized;
+      renderAdminOrders();
+      showToast('تم حفظ رقم واتساب الطلبات بنجاح!');
+    });
 
     document.getElementById('admEmailSettingsForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2929,6 +3040,7 @@
                 <div class="text-xs font-bold text-[#e94d8a]">${formatPrice(o.total)} • ${o.payMethod} • ${o.createdAt}</div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <a href="${buildOrderWhatsAppUrl(o)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-bold transition">واتساب</a>
                 <a href="${mail.mailto}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#ffe8f1] border border-[#f1c2d5] text-[#c93471] text-xs font-bold hover:bg-[#ffd8e7] transition">إرسال بالإيميل</a>
                 <button type="button" data-copy-order-email="${o.id}" class="px-3 py-1.5 rounded-lg border border-[#f1c2d5] bg-white text-xs font-bold text-[#5a3548] hover:bg-[#fff5f8] transition">نسخ</button>
                 <select data-adm-order-status="${o.id}" class="px-3 py-1.5 rounded-lg border border-[#f1c2d5] text-xs font-bold bg-[#fff5f8]">
