@@ -933,6 +933,38 @@
         </div>
 
         <div class="bg-white border border-[#f6d4e2] rounded-2xl p-5 max-w-2xl mt-6">
+          <h3 class="font-black text-base mb-1 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-[#e94d8a] text-white inline-flex items-center justify-center">
+              <i data-lucide="truck" class="w-4 h-4"></i>
+            </span>
+            إعدادات وأسعار الشحن حسب المحافظة
+          </h3>
+          <p class="text-xs text-[#7a5a69] mb-4">تحكّمي في سعر الشحن لكل محافظة ومدة التوصيل، وأضيفي أو عدّلي أو احذفي أي منطقة. السعر يتحدث تلقائياً للعميلة عند اختيار المحافظة في صفحة إتمام الطلب.</p>
+
+          <form id="admShippingZoneForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+            <input id="shipEditId" type="hidden" />
+            <div>
+              <label class="block text-xs font-bold mb-1">المحافظة / المنطقة *</label>
+              <input id="shipNameInput" type="text" required class="w-full px-3 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="مثال: بورسعيد" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">سعر الشحن (ج.م) *</label>
+              <input id="shipPriceInput" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="65" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">مدة التوصيل (اختياري)</label>
+              <input id="shipEtaInput" type="text" class="w-full px-3 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="مثال: 2-3 أيام" />
+            </div>
+            <div class="sm:col-span-3 flex flex-wrap items-center gap-2">
+              <button type="submit" class="btn-sage px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold">حفظ سعر الشحن</button>
+              <button id="shipCancelEditBtn" type="button" class="hidden px-4 py-2 rounded-xl border border-[#f1c2d5] text-xs font-bold">إلغاء التعديل</button>
+            </div>
+          </form>
+
+          <div id="admShippingList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white border border-[#f6d4e2] rounded-2xl p-5 max-w-2xl mt-6">
           <h3 class="font-black text-base mb-1">أرقام وطرق الدفع</h3>
           <p class="text-xs text-[#7a5a69] mb-4">أضيفي أو عدّلي أرقام التحويل (فودافون كاش، إنستا باي، أو أي محفظة/حساب بنكي)، وستظهر للعميلة تلقائياً عند اختيار طريقة الدفع في السلة.</p>
           <form id="admPaymentForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
@@ -989,7 +1021,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold mb-1">رابط Webhook للإرسال التلقائي (اختياري - مثل Formspree)</label>
-              <input id="setEmailWebhook" type="url" dir="ltr" class="w-full px-3.5 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="https://formspree.io/f/mdezplvz" />
+              <input id="setEmailWebhook" type="url" dir="ltr" class="w-full px-3.5 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="https://formspree.io/f/xxxxxx" />
             </div>
             <div class="p-3 rounded-xl bg-[#fff5f8] border border-[#f6d4e2] space-y-2.5">
               <div class="text-xs font-extrabold text-[#c93471]">إرسال حقيقي لإيميل العميل مباشرة عبر EmailJS</div>
@@ -1451,6 +1483,16 @@
       wishlist: safeLoad('liki_wish_v1', []),
       slides: safeLoad('liki_slides_v2', DEFAULT_SLIDES),
       settings: { ...DEFAULT_SETTINGS, ...safeLoad('liki_settings_v2', {}) },
+      shippingZones: safeLoad('liki_shipping_v1', [
+        { id: 'sz-cairo', name: 'القاهرة', price: 55, eta: '2-3 أيام عمل' },
+        { id: 'sz-giza', name: 'الجيزة', price: 55, eta: '2-3 أيام عمل' },
+        { id: 'sz-alex', name: 'الإسكندرية', price: 65, eta: '3-4 أيام عمل' },
+        { id: 'sz-qal', name: 'القليوبية', price: 60, eta: '3-4 أيام عمل' },
+        { id: 'sz-sharq', name: 'الشرقية', price: 70, eta: '3-5 أيام عمل' },
+        { id: 'sz-daq', name: 'الدقهلية', price: 70, eta: '3-5 أيام عمل' },
+        { id: 'sz-ghar', name: 'الغربية', price: 70, eta: '3-5 أيام عمل' },
+        { id: 'sz-other', name: 'محافظة أخرى', price: 85, eta: '4-6 أيام عمل' }
+      ]),
       paymentMethods: safeLoad('liki_payments_v1', [
         { id: 'pm-cod', label: 'الدفع عند الاستلام', value: '', note: 'ادفعي نقداً عند استلام طلبك ومعاينته', isCod: true },
         { id: 'pm-instapay', label: 'إنستا باي', value: 'likiwbaytik@instapay', note: 'حوّلي المبلغ وأرفقي لقطة الشاشة عند التأكيد', isCod: false },
@@ -1796,7 +1838,10 @@
       }
       const afterDiscount = Math.max(0, subtotal - discount);
       const freeThr = Number(state.settings.freeShippingThreshold || 0);
-      const fee = Number(state.settings.shippingFee || 0);
+      const govSel = document.getElementById('custGov');
+      const selectedGov = govSel ? govSel.value : '';
+      const matchedZone = selectedGov ? state.shippingZones.find((z) => z.name === selectedGov) : null;
+      const fee = matchedZone ? Number(matchedZone.price || 0) : Number(state.settings.shippingFee || 0);
       const shipping = subtotal === 0 || afterDiscount >= freeThr ? 0 : fee;
       const total = afterDiscount + shipping;
       return { subtotal, discount, shipping, total, afterDiscount };
@@ -3131,6 +3176,109 @@
       }
     });
 
+    // ==================== SHIPPING ZONES MANAGEMENT ====================
+    function renderCheckoutShippingZones() {
+      const sel = document.getElementById('custGov');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = state.shippingZones.map((z) => {
+        const etaTxt = z.eta ? ` (${z.eta})` : '';
+        return `<option value="${z.name}">${z.name} — ${Number(z.price || 0)} ج.م${etaTxt}</option>`;
+      }).join('');
+      if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    }
+
+    function renderAdminShippingZones() {
+      const wrap = document.getElementById('admShippingList');
+      if (!wrap) return;
+      if (!state.shippingZones.length) {
+        wrap.innerHTML = `<div class="text-xs text-[#7a5a69] text-center py-3">لا توجد محافظات مضافة بعد.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.shippingZones.map((z) => `
+        <div class="p-3 rounded-xl bg-[#fff5f8] border border-[#f6d4e2] flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-extrabold text-xs sm:text-sm text-[#3a1f2d]">${z.name}</div>
+            <div class="text-[11px] text-[#7a5a69]">${z.eta || 'مدة التوصيل غير محددة'}</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-2.5 py-1 rounded-lg bg-white border border-[#f1c2d5] text-xs font-black text-[#c93471]">${Number(z.price || 0)} ج.م</span>
+            <button type="button" data-adm-edit-ship="${z.id}" class="px-2.5 py-1 rounded-lg bg-white border border-[#f1c2d5] text-[11px] font-bold text-[#c93471] hover:bg-[#ffe8f1]">تعديل</button>
+            <button type="button" data-adm-del-ship="${z.id}" class="px-2.5 py-1 rounded-lg bg-white border border-red-200 text-[11px] font-bold text-red-600 hover:bg-red-50">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resetShippingForm() {
+      const f = document.getElementById('admShippingZoneForm');
+      if (f) f.reset();
+      document.getElementById('shipEditId').value = '';
+      document.getElementById('shipCancelEditBtn').classList.add('hidden');
+    }
+
+    document.getElementById('shipCancelEditBtn').addEventListener('click', resetShippingForm);
+
+    document.getElementById('admShippingZoneForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('shipEditId').value.trim();
+      const name = document.getElementById('shipNameInput').value.trim();
+      const price = Math.max(0, Number(document.getElementById('shipPriceInput').value) || 0);
+      const eta = document.getElementById('shipEtaInput').value.trim();
+      if (!name) return;
+
+      if (editId) {
+        const z = state.shippingZones.find((x) => x.id === editId);
+        if (z) {
+          z.name = name;
+          z.price = price;
+          z.eta = eta;
+          showToast(`تم تعديل شحن "${name}" إلى ${price} ج.م`);
+        }
+      } else {
+        state.shippingZones.push({ id: `sz-${Date.now()}`, name, price, eta });
+        showToast(`تم إضافة شحن "${name}" بسعر ${price} ج.م`);
+      }
+
+      safeSave('liki_shipping_v1', state.shippingZones);
+      resetShippingForm();
+      renderAdminShippingZones();
+      renderCheckoutShippingZones();
+      renderCart();
+    });
+
+    document.getElementById('custGov').addEventListener('change', () => {
+      renderCart();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!state.currentUser || state.currentUser.role !== 'admin') return;
+      const edShip = e.target.closest('[data-adm-edit-ship]');
+      if (edShip) {
+        const z = state.shippingZones.find((x) => x.id === edShip.dataset.admEditShip);
+        if (!z) return;
+        document.getElementById('shipEditId').value = z.id;
+        document.getElementById('shipNameInput').value = z.name;
+        document.getElementById('shipPriceInput').value = z.price;
+        document.getElementById('shipEtaInput').value = z.eta || '';
+        document.getElementById('shipCancelEditBtn').classList.remove('hidden');
+        return;
+      }
+      const delShip = e.target.closest('[data-adm-del-ship]');
+      if (delShip) {
+        if (state.shippingZones.length <= 1) {
+          showToast('يجب الإبقاء على منطقة شحن واحدة على الأقل');
+          return;
+        }
+        state.shippingZones = state.shippingZones.filter((x) => x.id !== delShip.dataset.admDelShip);
+        safeSave('liki_shipping_v1', state.shippingZones);
+        renderAdminShippingZones();
+        renderCheckoutShippingZones();
+        renderCart();
+        showToast('تم حذف منطقة الشحن');
+      }
+    });
+
     // Settings management
     function renderAdminSettings() {
       document.getElementById('setBrandName').value = state.settings.brandName;
@@ -3168,6 +3316,7 @@
         ].filter(Boolean);
         dl.innerHTML = [...new Set(opts)].map((v) => `<option value="${v}"></option>`).join('');
       }
+      renderAdminShippingZones();
       renderAdminPayments();
     }
 
@@ -3771,6 +3920,7 @@
       if (!isAdm) return;
       const map = {
         liki_settings_v2: 'settings',
+        liki_shipping_v1: 'shipping',
         liki_payments_v1: 'payments',
         liki_coupons_v1: 'coupons',
         liki_categories_v1: 'categories',
@@ -3841,6 +3991,15 @@
             renderCart();
           }
         });
+        applyConfigDoc('shipping', (d) => {
+          if (Array.isArray(d.items) && d.items.length) {
+            state.shippingZones = d.items;
+            localStorage.setItem('liki_shipping_v1', JSON.stringify(state.shippingZones));
+            renderCheckoutShippingZones();
+            renderCart();
+            if (!document.getElementById('adminOverlay').classList.contains('hidden')) renderAdminShippingZones();
+          }
+        });
         applyConfigDoc('payments', (d) => {
           if (Array.isArray(d.items) && d.items.length) {
             state.paymentMethods = d.items;
@@ -3900,6 +4059,7 @@
     startSliderAuto();
     renderProducts();
     renderBundles();
+    renderCheckoutShippingZones();
     renderCart();
     renderCheckoutPayments();
     initFirebaseSync();
