@@ -16,6 +16,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -990,7 +991,81 @@
               <label class="block text-xs font-bold mb-1">رابط Webhook للإرسال التلقائي (اختياري - مثل Formspree)</label>
               <input id="setEmailWebhook" type="url" dir="ltr" class="w-full px-3.5 py-2 rounded-xl border border-[#f1c2d5] text-sm" placeholder="https://formspree.io/f/xxxxxx" />
             </div>
+            <div class="p-3 rounded-xl bg-[#fff5f8] border border-[#f6d4e2] space-y-2.5">
+              <div class="text-xs font-extrabold text-[#c93471]">إرسال حقيقي لإيميل العميل مباشرة عبر EmailJS</div>
+              <p class="text-[11px] text-[#7a5a69] leading-relaxed">املئي البيانات دي من حسابك المجاني على emailjs.com عشان كود استعادة الباسورد والطلبات تتبعت مباشرة للإنبوكس (ويختفي الكود من الشاشة).</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold mb-1">Public Key</label>
+                  <input id="setEmailjsPublicKey" type="text" dir="ltr" class="w-full px-3 py-1.5 rounded-lg border border-[#f1c2d5] bg-white text-xs" placeholder="xxxxxxxxxxxxx" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1">Service ID</label>
+                  <input id="setEmailjsServiceId" type="text" dir="ltr" class="w-full px-3 py-1.5 rounded-lg border border-[#f1c2d5] bg-white text-xs" placeholder="service_xxxxxx" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold mb-1">Template ID</label>
+                  <input id="setEmailjsTemplateId" type="text" dir="ltr" class="w-full px-3 py-1.5 rounded-lg border border-[#f1c2d5] bg-white text-xs" placeholder="template_xxxxxx" />
+                </div>
+              </div>
+            </div>
             <button type="submit" class="btn-sage px-5 py-2 rounded-xl text-xs sm:text-sm font-extrabold">حفظ إعدادات الإيميل</button>
+          </form>
+        </div>
+
+        <div class="bg-white border border-[#f6d4e2] rounded-2xl p-5 max-w-2xl mt-6 space-y-5">
+          <div>
+            <h3 class="font-black text-base mb-1 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-[#e94d8a] text-white inline-flex items-center justify-center">
+                <i data-lucide="key-round" class="w-4 h-4"></i>
+              </span>
+              إعادة تعيين كلمة المرور وإرسال كود الاستعادة
+            </h3>
+            <p class="text-xs text-[#7a5a69] leading-relaxed">تحكّمي في خيار «نسيت كلمة المرور؟»، غيّري باسورد الأدمن مباشرة، أو أنشئي وأرسلي كود استعادة لأي عميل عبر الإيميل أو واتساب.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#fff5f8] border border-[#f6d4e2] space-y-2.5">
+            <label class="flex items-center gap-2 text-xs font-extrabold text-[#3a1f2d] cursor-pointer">
+              <input id="setAllowForgotPass" type="checkbox" class="accent-[#e94d8a] w-4 h-4" />
+              <span>تفعيل رابط «نسيت كلمة المرور؟» في نافذة تسجيل الدخول</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-[#5a3548]">
+              <span>مدة صلاحية كود الاستعادة (دقيقة):</span>
+              <input id="setResetCodeMins" type="number" min="5" max="120" class="w-20 px-2.5 py-1.5 rounded-lg border border-[#f1c2d5] bg-white text-center" />
+              <button id="saveResetPrefsBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-[#e94d8a] text-[#c93471] font-extrabold hover:bg-[#ffe8f1] transition">حفظ</button>
+            </div>
+          </div>
+
+          <form id="admDirectPassForm" class="p-3.5 rounded-xl bg-[#fff5f8] border border-[#f6d4e2] space-y-3">
+            <div class="font-extrabold text-xs text-[#c93471]">تغيير كلمة مرور الأدمن مباشرة</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold mb-1">الحساب</label>
+                <select id="admPassTargetSel" class="w-full px-3 py-2 rounded-xl border border-[#f1c2d5] bg-white text-xs font-bold">
+                  <option value="adm-main">JACKS (الإدارة)</option>
+                  <option value="adm-shosho">shosho (الإدارة)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">كلمة المرور الجديدة *</label>
+                <input id="admNewPassInput" type="password" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-[#f1c2d5] bg-white text-xs" placeholder="4 أحرف على الأقل" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold mb-1">تأكيد كلمة المرور *</label>
+                <input id="admConfirmPassInput" type="password" required minlength="4" class="w-full px-3 py-2 rounded-xl border border-[#f1c2d5] bg-white text-xs" placeholder="أعيدي الكتابة" />
+              </div>
+            </div>
+            <button type="submit" class="btn-sage px-4 py-2 rounded-xl text-xs font-extrabold">تحديث كلمة مرور الأدمن</button>
+          </form>
+
+          <form id="admSendResetCodeForm" class="p-3.5 rounded-xl bg-[#fff5f8] border border-[#f6d4e2] space-y-3">
+            <div class="font-extrabold text-xs text-[#c93471]">إنشاء وإرسال كود استعادة لحساب (إيميل أو يوزر)</div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="admResetTargetInput" list="admKnownAccountsList" type="text" required dir="ltr" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-[#f1c2d5] bg-white text-xs" placeholder="jacks.prof.83@gmail.com أو shosho أو بريد عميل" />
+              <datalist id="admKnownAccountsList"></datalist>
+              <button type="submit" class="btn-sage px-4 py-2 rounded-xl text-xs font-extrabold shrink-0">إنشاء كود الاستعادة</button>
+            </div>
+            <div id="admResetResultBox" class="hidden p-3 rounded-xl bg-white border border-[#f1c2d5] text-xs space-y-2"></div>
           </form>
         </div>
       </div>
@@ -1312,8 +1387,13 @@
       slideIntervalSec: 4,
       adminEmail: 'jacks.prof.83@gmail.com',
       emailWebhookUrl: '',
+      emailjsPublicKey: '',
+      emailjsServiceId: '',
+      emailjsTemplateId: '',
       whatsappNumber: '201000000000',
-      autoOpenWhatsapp: true
+      autoOpenWhatsapp: true,
+      allowForgotPassword: true,
+      resetCodeMinutes: 15
     };
 
     const ADMIN_ACCOUNT = {
@@ -1453,6 +1533,39 @@
           body: JSON.stringify(payload)
         }).catch(() => {});
       } catch {}
+    }
+
+    function isEmailJsReady() {
+      return !!(
+        window.emailjs &&
+        (state.settings.emailjsPublicKey || '').trim() &&
+        (state.settings.emailjsServiceId || '').trim() &&
+        (state.settings.emailjsTemplateId || '').trim()
+      );
+    }
+
+    async function sendEmailViaEmailJs({ toEmail, toName = '', subject, message, code = '' }) {
+      if (!isEmailJsReady() || !toEmail || !toEmail.includes('@')) return false;
+      try {
+        emailjs.init({ publicKey: state.settings.emailjsPublicKey.trim() });
+        await emailjs.send(
+          state.settings.emailjsServiceId.trim(),
+          state.settings.emailjsTemplateId.trim(),
+          {
+            to_email: toEmail,
+            email: toEmail,
+            to_name: toName || 'عميلنا العزيز',
+            subject,
+            message,
+            reset_code: code,
+            code,
+            store_name: state.settings.brandName || 'منتجات ليكي ولبيتك'
+          }
+        );
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     function buildOrderEmail(order) {
@@ -2077,6 +2190,12 @@
         message: lastOrderEmail.body,
         order: newOrder
       });
+      sendEmailViaEmailJs({
+        toEmail: lastOrderEmail.to,
+        toName: state.settings.brandName || 'الإدارة',
+        subject: lastOrderEmail.subject,
+        message: lastOrderEmail.body
+      });
 
       const waUrl = buildOrderWhatsAppUrl(newOrder);
       const waBtn = document.getElementById('sendOrderWhatsappBtn');
@@ -2278,7 +2397,13 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function applyForgotPassVisibility() {
+      const fBtn = document.getElementById('openForgotBtn');
+      if (fBtn) fBtn.classList.toggle('hidden', state.settings.allowForgotPassword === false);
+    }
+
     function openAuthModal(mode = 'login') {
+      applyForgotPassVisibility();
       document.getElementById('authErrorBox').classList.add('hidden');
       const okBox = document.getElementById('authSuccessBox');
       if (okBox) okBox.classList.add('hidden');
@@ -2336,7 +2461,8 @@
       }
 
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      const expiresAt = Date.now() + 15 * 60 * 1000;
+      const mins = Math.max(5, Number(state.settings.resetCodeMinutes || 15));
+      const expiresAt = Date.now() + mins * 60 * 1000;
       state.resetTokens[targetKey] = { code, expiresAt, email: targetEmail };
       safeSave('liki_reset_tokens_v1', state.resetTokens);
 
@@ -2345,7 +2471,7 @@
         `مرحباً ${displayName}،`,
         `تلقينا طلباً لإعادة تعيين كلمة المرور الخاصة بحسابك في متجر ${state.settings.brandName}.`,
         `كود الاستعادة الخاص بك هو: ${code}`,
-        `صلاحية الكود: 15 دقيقة.`,
+        `صلاحية الكود: ${mins} دقيقة.`,
         `إذا لم تطلبي هذا الإجراء يمكنك تجاهل هذه الرسالة.`
       ].join('\n\n');
       const mailto = buildMailto(targetEmail, subject, body);
@@ -2358,6 +2484,12 @@
         message: body,
         code
       });
+      const emailJsActive = isEmailJsReady() && targetEmail.includes('@');
+      if (emailJsActive) {
+        sendEmailViaEmailJs({ toEmail: targetEmail, toName: displayName, subject, message: body, code }).then((ok) => {
+          if (ok) showToast('تم إرسال كود الاستعادة إلى بريدك الإلكتروني بنجاح');
+        });
+      }
 
       document.getElementById('resetTargetId').value = targetKey;
       document.getElementById('resetCodeInput').value = '';
@@ -2366,14 +2498,22 @@
 
       const preview = document.getElementById('resetMailPreviewBox');
       const hasHook = !!(state.settings.emailWebhookUrl || '').trim();
-      preview.innerHTML = `
-        <div class="font-extrabold text-[#c93471]">تم تجهيز كود الاستعادة للحساب: <span dir="ltr">${targetEmail}</span></div>
-        <div class="text-[#5a3548] leading-relaxed">${hasHook ? 'تم إرسال الكود تلقائياً إلى البريد المسجل (مع نسخة معاينة هنا).' : 'لأن هذه النسخة تعمل بدون سيرفر إيميل، يظهر الكود هنا للتجربة ويمكن إرساله بالبريد عبر الزر بالأسفل:'}</div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span class="px-3 py-1 rounded-lg bg-white border border-dashed border-[#e94d8a] font-black tracking-widest text-[#c93471]" dir="ltr">${code}</span>
-          <a href="${mailto}" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-[#f1c2d5] text-[#c93471] font-bold hover:bg-[#fff5f8]">إرسال بالإيميل</a>
-        </div>
-      `;
+      if (emailJsActive) {
+        preview.innerHTML = `
+          <div class="font-extrabold text-[#18794e]">تم إرسال كود الاستعادة إلى بريدك الإلكتروني:</div>
+          <div class="font-bold text-[#3a1f2d]" dir="ltr">${targetEmail}</div>
+          <div class="text-[#5a3548] leading-relaxed">افتحي صندوق الوارد (أو الرسائل غير المرغوب فيها / Spam) واكتبي الكود المكوّن من 6 أرقام بالأسفل.</div>
+        `;
+      } else {
+        preview.innerHTML = `
+          <div class="font-extrabold text-[#c93471]">تم تجهيز كود الاستعادة للحساب: <span dir="ltr">${targetEmail}</span></div>
+          <div class="text-[#5a3548] leading-relaxed">${hasHook ? 'تم إرسال الكود تلقائياً إلى البريد المسجل (مع نسخة معاينة هنا).' : 'لتفعيل الإرسال المباشر لإيميل العميل اربطي EmailJS من لوحة الإدارة ← إعدادات الإيميل.'}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="px-3 py-1 rounded-lg bg-white border border-dashed border-[#e94d8a] font-black tracking-widest text-[#c93471]" dir="ltr">${code}</span>
+            <a href="${mailto}" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white border border-[#f1c2d5] text-[#c93471] font-bold hover:bg-[#fff5f8]">إرسال بالإيميل</a>
+          </div>
+        `;
+      }
       openAuthModal('reset');
       showToast('تم إنشاء كود استعادة كلمة المرور');
       return true;
@@ -3004,12 +3144,131 @@
       if (admEmailEl) admEmailEl.value = state.settings.adminEmail || ADMIN_ACCOUNT.email;
       const admHookEl = document.getElementById('setEmailWebhook');
       if (admHookEl) admHookEl.value = state.settings.emailWebhookUrl || '';
+      const ejPub = document.getElementById('setEmailjsPublicKey');
+      if (ejPub) ejPub.value = state.settings.emailjsPublicKey || '';
+      const ejSrv = document.getElementById('setEmailjsServiceId');
+      if (ejSrv) ejSrv.value = state.settings.emailjsServiceId || '';
+      const ejTpl = document.getElementById('setEmailjsTemplateId');
+      if (ejTpl) ejTpl.value = state.settings.emailjsTemplateId || '';
       const waNumEl = document.getElementById('setWhatsappNumber');
       if (waNumEl) waNumEl.value = state.settings.whatsappNumber || '';
       const waAutoEl = document.getElementById('setAutoWhatsapp');
       if (waAutoEl) waAutoEl.checked = state.settings.autoOpenWhatsapp !== false;
+      const allowForgotEl = document.getElementById('setAllowForgotPass');
+      if (allowForgotEl) allowForgotEl.checked = state.settings.allowForgotPassword !== false;
+      const minsEl = document.getElementById('setResetCodeMins');
+      if (minsEl) minsEl.value = state.settings.resetCodeMinutes || 15;
+      const dl = document.getElementById('admKnownAccountsList');
+      if (dl) {
+        const opts = [
+          ADMIN_ACCOUNT.email,
+          ADMIN_ACCOUNT.username,
+          ...EXTRA_ADMINS.map((a) => a.email || a.username),
+          ...state.users.map((u) => u.identifier)
+        ].filter(Boolean);
+        dl.innerHTML = [...new Set(opts)].map((v) => `<option value="${v}"></option>`).join('');
+      }
       renderAdminPayments();
     }
+
+    document.getElementById('saveResetPrefsBtn').addEventListener('click', () => {
+      state.settings.allowForgotPassword = document.getElementById('setAllowForgotPass').checked;
+      state.settings.resetCodeMinutes = Math.max(5, Math.min(120, Number(document.getElementById('setResetCodeMins').value) || 15));
+      safeSave('liki_settings_v2', state.settings);
+      applyForgotPassVisibility();
+      showToast('تم حفظ إعدادات استعادة كلمة المرور');
+    });
+
+    document.getElementById('admDirectPassForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const target = document.getElementById('admPassTargetSel').value;
+      const p1 = document.getElementById('admNewPassInput').value;
+      const p2 = document.getElementById('admConfirmPassInput').value;
+      if (p1.length < 4) {
+        showToast('كلمة المرور يجب ألا تقل عن 4 أحرف');
+        return;
+      }
+      if (p1 !== p2) {
+        showToast('كلمتا المرور غير متطابقتين');
+        return;
+      }
+      if (target === ADMIN_ACCOUNT.id) {
+        safeSave('liki_admin_pass_override_v1', p1);
+      } else {
+        safeSave(`liki_admin_pass_${target}_v1`, p1);
+      }
+      e.target.reset();
+      showToast('تم تحديث كلمة مرور الأدمن بنجاح!');
+    });
+
+    document.getElementById('admSendResetCodeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = document.getElementById('admResetTargetInput').value.trim();
+      const key = raw.toLowerCase();
+      const box = document.getElementById('admResetResultBox');
+
+      let targetKey = '';
+      let targetEmail = '';
+      let displayName = '';
+
+      if (key === ADMIN_ACCOUNT.username || key === ADMIN_ACCOUNT.email || key === (state.settings.adminEmail || '').toLowerCase()) {
+        targetKey = ADMIN_ACCOUNT.id;
+        targetEmail = state.settings.adminEmail || ADMIN_ACCOUNT.email;
+        displayName = ADMIN_ACCOUNT.name;
+      } else {
+        const extraAdm = EXTRA_ADMINS.find((a) => key === a.username || (a.email && key === a.email));
+        if (extraAdm) {
+          targetKey = extraAdm.id;
+          targetEmail = extraAdm.email || extraAdm.username;
+          displayName = extraAdm.name;
+        } else {
+          const usr = state.users.find((u) => u.identifier.toLowerCase() === key);
+          if (!usr) {
+            box.innerHTML = `<div class="text-red-600 font-bold">لم يتم العثور على حساب بهذا البريد/الاسم.</div>`;
+            box.classList.remove('hidden');
+            return;
+          }
+          targetKey = usr.id;
+          targetEmail = usr.identifier;
+          displayName = usr.name;
+        }
+      }
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const mins = Math.max(5, Number(state.settings.resetCodeMinutes || 15));
+      state.resetTokens[targetKey] = { code, expiresAt: Date.now() + mins * 60 * 1000, email: targetEmail };
+      safeSave('liki_reset_tokens_v1', state.resetTokens);
+
+      const subject = `كود استعادة كلمة المرور - ${state.settings.brandName}`;
+      const body = [
+        `مرحباً ${displayName}،`,
+        `كود إعادة تعيين كلمة المرور الخاص بحسابك هو: ${code}`,
+        `صلاحية الكود: ${mins} دقيقة.`
+      ].join('\n\n');
+      const mailto = buildMailto(targetEmail, subject, body);
+      const waTarget = normalizeWaPhone(targetEmail.includes('@') ? (state.settings.whatsappNumber || '201000000000') : targetEmail);
+      const waHref = `https://wa.me/${waTarget}?text=${encodeURIComponent(body)}`;
+
+      logEmailOutbox({ to: targetEmail, subject, body, type: 'reset' });
+      sendWebhookIfConfigured({ event: 'password_reset', to: targetEmail, subject, message: body, code });
+      if (isEmailJsReady() && targetEmail.includes('@')) { sendEmailViaEmailJs({ toEmail: targetEmail, toName: displayName, subject, message: body, code }).then((ok) => { if (ok) showToast('تم إرسال الكود لإيميل العميل مباشرة عبر EmailJS'); }); }
+
+      box.innerHTML = `
+        <div class="font-extrabold text-[#c93471]">تم إنشاء الكود للحساب: <span dir="ltr">${targetEmail}</span></div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-3 py-1 rounded-lg bg-[#fff5f8] border border-dashed border-[#e94d8a] font-black tracking-widest text-[#c93471]" dir="ltr">${code}</span>
+          <span class="text-[11px] text-[#7a5a69]">صالح لمدة ${mins} دقيقة</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <a href="${mailto}" class="px-3 py-1.5 rounded-lg bg-[#ffe8f1] border border-[#f1c2d5] text-[#c93471] font-bold hover:bg-[#ffd8e7]">إرسال بالإيميل</a>
+          <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#25D366] text-white font-bold hover:bg-[#1fb858]">إرسال واتساب</a>
+          <button type="button" id="admCopyResetCodeMsgBtn" class="px-3 py-1.5 rounded-lg bg-white border border-[#f1c2d5] text-[#5a3548] font-bold hover:bg-[#fff5f8]">نسخ الرسالة</button>
+        </div>
+      `;
+      box.classList.remove('hidden');
+      document.getElementById('admCopyResetCodeMsgBtn')?.addEventListener('click', () => copyTextSafe(body, 'تم نسخ رسالة كود الاستعادة'));
+      showToast('تم إنشاء كود الاستعادة وحفظه في السجل');
+    });
 
     document.getElementById('admWhatsappSettingsForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -3031,6 +3290,9 @@
       e.preventDefault();
       state.settings.adminEmail = document.getElementById('setAdminEmail').value.trim();
       state.settings.emailWebhookUrl = document.getElementById('setEmailWebhook').value.trim();
+      state.settings.emailjsPublicKey = document.getElementById('setEmailjsPublicKey').value.trim();
+      state.settings.emailjsServiceId = document.getElementById('setEmailjsServiceId').value.trim();
+      state.settings.emailjsTemplateId = document.getElementById('setEmailjsTemplateId').value.trim();
       safeSave('liki_settings_v2', state.settings);
       renderAdminOrders();
       showToast('تم حفظ إعدادات الإيميل بنجاح!');
